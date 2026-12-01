@@ -166,7 +166,7 @@ for day in SONGS:
         st.markdown(f"<div class='datum'>{day:02d}.12.</div>", unsafe_allow_html=True, width="content")
         offen = ist_offen(day)
         if st.button(
-            "Öffnen" if offen else "Geduld",
+            "Öffnen" if offen else "Öffnen",
             key=f"open_{day}",
             disabled=not offen,
         ):
