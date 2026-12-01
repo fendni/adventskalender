@@ -1,4 +1,3 @@
-import html
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -86,61 +85,30 @@ st.markdown(
         font-size: 1.55rem; font-weight: 500; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums;
     }
 
-    /* Dezente Outline-Buttons */
-    [class*="st-key-open_"] button {
+    /* Dezente Outline-Buttons (Link-Buttons) */
+    [class*="st-key-open_"] a {
         background: transparent; color: inherit;
         border: 1px solid var(--akzent); border-radius: 999px;
         padding: .3rem 1.4rem; min-height: 0;
         transition: background .2s ease, color .2s ease;
     }
-    [class*="st-key-open_"] button:hover,
-    [class*="st-key-open_"] button:focus-visible {
+    [class*="st-key-open_"] a:hover,
+    [class*="st-key-open_"] a:focus-visible {
         background: var(--akzent); color: #fff; border-color: var(--akzent);
     }
 
     /* Gesperrte Türchen */
+    [class*="st-key-open_"] a[aria-disabled="true"],
+    [class*="st-key-open_"] a[aria-disabled="true"]:hover,
     [class*="st-key-open_"] button:disabled,
     [class*="st-key-open_"] button:disabled:hover {
         background: transparent; color: inherit;
         border: 1px dashed var(--linie); opacity: .45; cursor: not-allowed;
     }
-
-    /* Popup */
-    .song { text-align: center; padding: .25rem 0 1rem; }
-    .song .tag {
-        font-size: .75rem; letter-spacing: .22em; text-transform: uppercase; opacity: .6;
-    }
-    .song .name {
-        font-family: 'Cormorant Garamond', Georgia, serif;
-        font-size: 2rem; font-weight: 600; line-height: 1.2; margin-top: .5rem;
-    }
-    .song .notiz { margin-top: .75rem; opacity: .75; }
-    [data-testid="stDialog"] [data-testid="stLinkButton"] a {
-        background: var(--akzent); border-color: var(--akzent);
-        color: #fff; border-radius: 999px;
-    }
-    [data-testid="stDialog"] [data-testid="stLinkButton"] a:hover { filter: brightness(1.12); }
     </style>
     """,
     unsafe_allow_html=True,
 )
-
-
-# -------------------------
-# POPUP (natives Streamlit-Dialogfenster)
-# -------------------------
-@st.dialog(" ")
-def zeige_song(day: int):
-    title, url, note = SONGS[day]
-    notiz = f"<div class='notiz'>{html.escape(note)}</div>" if note else ""
-    st.markdown(
-        f"<div class='song'>"
-        f"<div class='tag'>Tür {day}</div>"
-        f"<div class='name'>{html.escape(title)}</div>"
-        f"{notiz}</div>",
-        unsafe_allow_html=True,
-    )
-    st.link_button("Song öffnen", url, width="stretch")
 
 
 # -------------------------
@@ -156,6 +124,7 @@ st.markdown(
 )
 
 for day in SONGS:
+    title, url, note = SONGS[day]
     # Horizontaler Container: Datum links, Button rechts, auch auf dem Handy
     with st.container(
         key=f"tag_{day}",
@@ -165,9 +134,9 @@ for day in SONGS:
     ):
         st.markdown(f"<div class='datum'>{day:02d}.12.</div>", unsafe_allow_html=True, width="content")
         offen = ist_offen(day)
-        if st.button(
-            "Öffnen" if offen else "Öffnen",
+        st.link_button(
+            "Öffnen",
+            url=url,
             key=f"open_{day}",
             disabled=not offen,
-        ):
-            zeige_song(day)
+        )
