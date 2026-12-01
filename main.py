@@ -1,9 +1,8 @@
-import streamlit as st
-import streamlit.components.v1 as components
-import json
 import html
 
-st.set_page_config(page_title="Adventskalender — Liste mit Popup", layout="wide")
+import streamlit as st
+
+st.set_page_config(page_title="Adventskalender", page_icon="🎄", layout="centered")
 
 # -------------------------
 # DATEN (Tag -> (Titel, song.link, Notiz))
@@ -36,164 +35,113 @@ SONGS = {
 }
 
 # -------------------------
-# CSS: Layout & grüne Öffnen-Buttons
+# DESIGN
+# Farben sind so gewählt, dass sie im hellen und dunklen Theme funktionieren.
 # -------------------------
 st.markdown(
     """
     <style>
-    /* Row layout: datum + button inline, vertikal zentriert */
-    .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eee; }
-    .day { min-width:72px; width:72px; font-weight:700; text-align:left; }
-    /* Streamlit buttons: style all primary buttons to green */
-    .stButton>button {
-        background-color: #28a745 !important;
-        border-color: #28a745 !important;
-        color: white !important;
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap');
+
+    :root {
+        --akzent: #3f6f55;
+        --linie: rgba(128, 128, 128, 0.22);
     }
-    .stButton>button:active { transform: translateY(1px); }
-    .stButton>button:hover { filter: brightness(0.95); }
-    /* Make the popup headline not wrap on larger screens, but allow wrap on small */
-    .st-popup-h3 { font-size:1.15rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    @media (max-width: 480px) {
-        .st-popup-h3 { white-space:normal; }
-        .day { width:64px; min-width:64px; }
-        .stButton>button { padding:6px 10px !important; font-size:0.95rem !important; }
+
+    .block-container { max-width: 520px; padding-top: 4rem; padding-bottom: 4rem; }
+
+    /* Kopfbereich */
+    .kopf { text-align: center; margin-bottom: 1.5rem; }
+    .kopf .titel {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 2.8rem; font-weight: 600; line-height: 1.1;
     }
+    .kopf .untertitel {
+        margin-top: .6rem; font-size: .75rem; opacity: .6;
+        letter-spacing: .22em; text-transform: uppercase;
+    }
+    .kopf .strich { width: 40px; height: 2px; margin: 1.4rem auto 0; background: var(--akzent); }
+
+    /* Zeilen */
+    [class*="st-key-tag_"] { border-bottom: 1px solid var(--linie); padding: .75rem .25rem; margin-top: -1rem; }
+    .st-key-tag_1 { margin-top: 0; }
+    [class*="st-key-tag_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+
+    .datum {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 1.55rem; font-weight: 500; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    /* Dezente Outline-Buttons */
+    [class*="st-key-open_"] button {
+        background: transparent; color: inherit;
+        border: 1px solid var(--akzent); border-radius: 999px;
+        padding: .3rem 1.4rem; min-height: 0;
+        transition: background .2s ease, color .2s ease;
+    }
+    [class*="st-key-open_"] button:hover,
+    [class*="st-key-open_"] button:focus-visible {
+        background: var(--akzent); color: #fff; border-color: var(--akzent);
+    }
+
+    /* Popup */
+    .song { text-align: center; padding: .25rem 0 1rem; }
+    .song .tag {
+        font-size: .75rem; letter-spacing: .22em; text-transform: uppercase; opacity: .6;
+    }
+    .song .name {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 2rem; font-weight: 600; line-height: 1.2; margin-top: .5rem;
+    }
+    .song .notiz { margin-top: .75rem; opacity: .75; }
+    [data-testid="stDialog"] [data-testid="stLinkButton"] a {
+        background: var(--akzent); border-color: var(--akzent);
+        color: #fff; border-radius: 999px;
+    }
+    [data-testid="stDialog"] [data-testid="stLinkButton"] a:hover { filter: brightness(1.12); }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
+
 # -------------------------
-# inject_popup: robust, uses json.dumps for safe string embedding
-# - First tries to set parent.frameElement fixed and render overlay inside iframe (no gap)
-# - Then tries parent.document injection
-# - Fallback: overlay inside iframe
+# POPUP (natives Streamlit-Dialogfenster)
 # -------------------------
-def inject_popup(day: int, title: str, url: str, note: str):
-    js_title = json.dumps(title)
-    js_note = json.dumps(note if note else "Keine Zusatzinfo.")
-    js_url = json.dumps(url)
-
-    js = f"""
-    <script>
-    (function() {{
-        const titleVar = {js_title};
-        const noteVar = {js_note};
-        const urlVar = {js_url};
-
-        const htmlContent = `
-            <div class="st-popup-box" style="
-                background:white;color:#111;padding:20px;border-radius:12px;
-                max-width:720px;width:90%;box-shadow:0 12px 36px rgba(0,0,0,0.35);text-align:center;">
-                <h3 class="st-popup-h3">Tür {day} — ${'{'}titleVar{'}'}</h3>
-                <div style="color:#333;margin-bottom:14px;">${'{'}noteVar{'}'}</div>
-                <div style="display:flex;gap:12px;justify-content:center;margin-top:8px;">
-                    <a href="${'{'}urlVar{'}'}" target="_blank" rel="noopener noreferrer"
-                       style="text-decoration:none;padding:10px 16px;border-radius:8px;background:#2b6cb0;color:white;font-weight:700;">
-                       Song öffnen
-                    </a>
-                    <button id="st_popup_close" style="padding:10px 16px;border-radius:8px;background:#eee;border:1px solid #bbb;font-weight:600;cursor:pointer;">
-                       Schließen
-                    </button>
-                </div>
-            </div>
-        `;
-
-        function createOverlay(doc) {{
-            try {{
-                const existing = doc.getElementById('st_popup_overlay');
-                if (existing) existing.remove();
-
-                const overlay = doc.createElement('div');
-                overlay.id = 'st_popup_overlay';
-                Object.assign(overlay.style, {{
-                    position: 'fixed', inset: '0', display: 'flex', alignItems: 'center',
-                    justifyContent: 'center', background: 'rgba(0,0,0,0.55)', zIndex: '2147483647'
-                }});
-
-                const container = doc.createElement('div');
-                container.innerHTML = htmlContent;
-                overlay.appendChild(container);
-                doc.body.appendChild(overlay);
-
-                overlay.addEventListener('click', function(e) {{
-                    if (e.target === overlay) overlay.remove();
-                }}, true);
-
-                const closeBtn = doc.getElementById('st_popup_close');
-                if (closeBtn) closeBtn.addEventListener('click', function(e) {{
-                    e.preventDefault();
-                    overlay.remove();
-                }});
-                return true;
-            }} catch (err) {{
-                return false;
-            }}
-        }}
-
-        // 1) Try to make the iframe element fixed (so it covers viewport, no gap)
-        try {{
-            if (parent && parent.frameElement) {{
-                try {{
-                    const fe = parent.frameElement;
-                    fe.style.position = 'fixed';
-                    fe.style.inset = '0';
-                    fe.style.width = '100vw';
-                    fe.style.height = '100vh';
-                    fe.style.zIndex = '2147483646';
-                    fe.style.border = 'none';
-                    fe.style.margin = '0';
-                    fe.style.padding = '0';
-                    // create overlay inside this iframe's document
-                    const ok = createOverlay(window.document);
-                    if (ok) return;
-                }} catch (errInner) {{
-                    // fall through
-                }}
-            }}
-        }} catch(e){{ }}
-
-        // 2) Try to inject into parent.document
-        try {{
-            if (parent && parent.document) {{
-                const ok2 = createOverlay(parent.document);
-                if (ok2) return;
-            }}
-        }} catch(e2){{ }}
-
-        // 3) Fallback: create overlay inside iframe document
-        try {{
-            createOverlay(window.document);
-            return;
-        }} catch(e3){{ console.error('Popup fallback failed', e3); }}
-    }})();
-    </script>
-    """
-
-    # Use minimal height to avoid layout gap. parent.frameElement styling ensures iframe covers viewport in most browsers.
-    components.html(js, height=1, scrolling=False)
+@st.dialog(" ")
+def zeige_song(day: int):
+    title, url, note = SONGS[day]
+    notiz = f"<div class='notiz'>{html.escape(note)}</div>" if note else ""
+    st.markdown(
+        f"<div class='song'>"
+        f"<div class='tag'>Tür {day}</div>"
+        f"<div class='name'>{html.escape(title)}</div>"
+        f"{notiz}</div>",
+        unsafe_allow_html=True,
+    )
+    st.link_button("Song öffnen", url, width="stretch")
 
 
 # -------------------------
-# Hauptliste: Datum als 01.12. + Öffnen-Button linksbündig & mittig
+# HAUPTLISTE
 # -------------------------
-st.title("Adventskalender — Liste")
-st.markdown("<div style='margin-bottom:8px; color:#555;'>Klicke 'Öffnen', um Details im Popup zu sehen.</div>", unsafe_allow_html=True)
+st.markdown(
+    "<div class='kopf'>"
+    "<div class='titel'>Adventskalender</div>"
+    "<div class='untertitel'>24 Tage · 24 Songs</div>"
+    "<div class='strich'></div>"
+    "</div>",
+    unsafe_allow_html=True,
+)
 
-for day in range(1, 25):
-    title, url, note = SONGS.get(day, (f"(kein Titel {day})", "", ""))
-    date_str = f"{day:02d}.12."
-
-    # Layout: zwei Spalten, links Datum, rechts Button (both left-aligned visually)
-    c1, c2, c3 = st.columns([0.12, 0.18, 0.70])
-    c1.markdown(f"<div class='day'>{date_str}</div>", unsafe_allow_html=True)
-
-    # The Streamlit button triggers server-side injection reliably on all browsers
-    if c2.button("Öffnen", key=f"open_{day}"):
-        inject_popup(day, title, url, note)
-
-    c3.markdown("", unsafe_allow_html=True)
-
-# spacer
-st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+for day in SONGS:
+    # Horizontaler Container: Datum links, Button rechts, auch auf dem Handy
+    with st.container(
+        key=f"tag_{day}",
+        horizontal=True,
+        horizontal_alignment="distribute",
+        vertical_alignment="center",
+    ):
+        st.markdown(f"<div class='datum'>{day:02d}.12.</div>", unsafe_allow_html=True, width="content")
+        if st.button("Öffnen", key=f"open_{day}"):
+            zeige_song(day)
