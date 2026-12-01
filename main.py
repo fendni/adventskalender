@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 import streamlit as st
 
-st.set_page_config(page_title="Adventskalender", page_icon="🎄", layout="centered")
+st.set_page_config(page_title="Nikos Adventskalender", page_icon="", layout="centered")
 
 # -------------------------
 # SPERRE: Jedes Türchen öffnet sich erst an seinem Tag (deutsche Zeit)
@@ -148,9 +148,9 @@ def zeige_song(day: int):
 # -------------------------
 st.markdown(
     "<div class='kopf'>"
-    "<div class='titel'>Adventskalender</div>"
-    "<div class='untertitel'>24 Tage · 24 Songs</div>"
-    "<div class='strich'></div>"
+    "<div class='titel'>Nikos Adventskalender</div>"
+    "<div class='untertitel'>Viel Spaß mit der Musik:)</div>"
+    "<div class=''></div>"
     "</div>",
     unsafe_allow_html=True,
 )
@@ -166,7 +166,7 @@ for day in SONGS:
         st.markdown(f"<div class='datum'>{day:02d}.12.</div>", unsafe_allow_html=True, width="content")
         offen = ist_offen(day)
         if st.button(
-            "Öffnen" if offen else "🔒 Gesperrt",
+            "Öffnen" if offen else "Geduld",
             key=f"open_{day}",
             disabled=not offen,
         ):
