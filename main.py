@@ -2,7 +2,7 @@ import html
 
 import streamlit as st
 
-st.set_page_config(page_title="Adventskalender", page_icon="🎄", layout="centered")
+st.set_page_config(page_title="Nikos Adventskalender", page_icon="", layout="centered")
 
 # -------------------------
 # DATEN (Tag -> (Titel, song.link, Notiz))
@@ -119,7 +119,7 @@ def zeige_song(day: int):
         f"{notiz}</div>",
         unsafe_allow_html=True,
     )
-    st.link_button("Song öffnen", url, width="stretch")
+    st.link_button("Öffnen", url, width="stretch")
 
 
 # -------------------------
