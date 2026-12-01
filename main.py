@@ -128,8 +128,8 @@ def zeige_song(day: int):
 st.markdown(
     "<div class='kopf'>"
     "<div class='titel'>Adventskalender</div>"
-    "<div class='untertitel'>24 Tage · 24 Songs</div>"
-    "<div class='strich'></div>"
+    "<div class='untertitel'></div>"
+    "<div class=''></div>"
     "</div>",
     unsafe_allow_html=True,
 )
